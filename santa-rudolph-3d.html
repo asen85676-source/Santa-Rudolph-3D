@@ -1,0 +1,1027 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>Santa & Rudolph 3D - Pro Festive Edition</title>
+    <meta name="description" content="Ride with Santa & Rudolph! Jump over snowmen, grab speed ramps, collect combo gifts, and beat your friends' high score!">
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; user-select: none; -webkit-user-select: none; }
+        body { overflow: hidden; background: #071324; touch-action: none; }
+        #game-container { width: 100vw; height: 100vh; display: block; }
+        
+        /* Top HUD */
+        #ui {
+            position: absolute; top: 14px; left: 14px; right: 14px;
+            display: flex; justify-content: space-between; align-items: flex-start;
+            color: white; pointer-events: none; z-index: 10;
+        }
+        .hud-left, .hud-right { display: flex; flex-direction: column; gap: 8px; }
+        .hud-right { align-items: flex-end; }
+        .badge {
+            background: rgba(15, 23, 42, 0.55); backdrop-filter: blur(10px);
+            padding: 8px 16px; border-radius: 25px; font-size: 16px; font-weight: bold;
+            border: 1px solid rgba(255, 255, 255, 0.25); text-shadow: 0 2px 4px rgba(0,0,0,0.6);
+            display: inline-flex; align-items: center; gap: 6px;
+        }
+        #combo-badge {
+            background: linear-gradient(135deg, #f59e0b, #d97706);
+            border: 1px solid #fef08a; font-size: 14px; padding: 5px 14px;
+            transition: transform 0.15s;
+        }
+        #sound-btn {
+            pointer-events: auto; cursor: pointer; background: rgba(15, 23, 42, 0.6);
+            border: 1px solid rgba(255, 255, 255, 0.3); color: white; border-radius: 50%;
+            width: 42px; height: 42px; font-size: 18px; display: flex; align-items: center; justify-content: center;
+            backdrop-filter: blur(10px); transition: transform 0.15s;
+        }
+        #sound-btn:active { transform: scale(0.9); }
+
+        /* Active Power-up Timers */
+        #powerup-hud {
+            position: absolute; top: 82px; left: 50%; transform: translateX(-50%);
+            display: flex; gap: 10px; pointer-events: none; z-index: 10;
+        }
+        .pu-pill {
+            padding: 6px 14px; border-radius: 20px; font-size: 13px; font-weight: bold;
+            color: white; display: flex; align-items: center; gap: 6px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.45); animation: pulse 0.8s infinite alternate;
+        }
+        .pu-shield { background: linear-gradient(135deg, #00b4d8, #0077b6); border: 1px solid #90e0ef; }
+        .pu-magnet { background: linear-gradient(135deg, #9b5de5, #f15bb5); border: 1px solid #fee440; }
+
+        /* Floating Banner */
+        #event-banner {
+            position: absolute; top: 32%; left: 50%; transform: translate(-50%, -50%);
+            font-size: 1.8rem; font-weight: 900; color: #fde047;
+            text-shadow: 0 4px 15px rgba(234, 88, 12, 0.9);
+            pointer-events: none; z-index: 15; opacity: 0; transition: opacity 0.25s, transform 0.25s;
+        }
+
+        @keyframes pulse { from { transform: scale(1); } to { transform: scale(1.06); } }
+
+        /* Overlay Screens */
+        .overlay-screen {
+            position: absolute; inset: 0; background: radial-gradient(circle at center, rgba(15, 32, 60, 0.85), rgba(7, 19, 36, 0.95));
+            display: flex; flex-direction: column; justify-content: center; align-items: center;
+            color: white; text-align: center; z-index: 20; padding: 16px;
+            backdrop-filter: blur(8px); overflow-y: auto;
+        }
+        h1 { font-size: 2.2rem; color: #ff4d4d; text-shadow: 0 4px 15px rgba(255, 77, 77, 0.5); margin-bottom: 8px; }
+        .subtitle { font-size: 0.98rem; color: #cbd5e1; max-width: 400px; margin-bottom: 16px; line-height: 1.45; }
+        
+        .controls-box {
+            background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.18);
+            border-radius: 16px; padding: 12px 16px; margin-bottom: 18px; max-width: 380px; width: 100%;
+            display: grid; grid-template-columns: 1fr 1fr; gap: 10px; font-size: 0.88rem; text-align: left;
+        }
+        .ctrl-item { display: flex; align-items: center; gap: 8px; color: #f8fafc; }
+
+        .btn {
+            background: linear-gradient(135deg, #ef233c, #d90429); color: white;
+            border: none; padding: 14px 34px; font-size: 1.1rem; font-weight: bold;
+            border-radius: 30px; cursor: pointer; box-shadow: 0 6px 22px rgba(239, 35, 60, 0.5);
+            transition: transform 0.15s; margin: 6px; width: 100%; max-width: 310px;
+        }
+        .btn:active { transform: scale(0.95); }
+        .btn-share {
+            background: linear-gradient(135deg, #25D366, #128C7E);
+            box-shadow: 0 6px 22px rgba(37, 211, 102, 0.45);
+        }
+        .btn-reward {
+            background: linear-gradient(135deg, #f59e0b, #d97706);
+            box-shadow: 0 6px 22px rgba(245, 158, 11, 0.45);
+            border: 1px solid #fef08a;
+        }
+        .ad-slot {
+            margin-top: 14px;
+            min-height: 50px;
+            width: 320px;
+            max-width: 100%;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            overflow: hidden;
+        }
+        .hidden { display: none !important; }
+    </style>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+</head>
+<body>
+
+    <div id="ui">
+        <div class="hud-left">
+            <div class="badge">🎁 <span id="score">0</span></div>
+            <div id="combo-badge" class="badge hidden">🔥 <span id="combo-val">x2</span> Combo!</div>
+        </div>
+        <div class="hud-right">
+            <div class="badge">🏆 <span id="best-score">0</span></div>
+            <button id="sound-btn" onclick="toggleSound()" title="Mute/Unmute">🔊</button>
+        </div>
+    </div>
+
+    <div id="powerup-hud">
+        <div id="shield-pill" class="pu-pill pu-shield hidden">🛡️ Shield: <span id="shield-time">0</span>s</div>
+        <div id="magnet-pill" class="pu-pill pu-magnet hidden">🧲 Magnet: <span id="magnet-time">0</span>s</div>
+    </div>
+
+    <div id="event-banner">🚀 BOOST!</div>
+
+    <!-- Start Screen -->
+    <div id="start-screen" class="overlay-screen">
+        <h1>🎅 Santa & Rudolph 3D</h1>
+        <p class="subtitle">Rudolph ke saath sleigh udayein, snowmen ke upar se jump karein, aur combo gifts collect karein!</p>
+        <div class="controls-box">
+            <div class="ctrl-item">⬅️➡️ Swipe / Keys: Lane</div>
+            <div class="ctrl-item">⬆️ Swipe Up / Space: Jump</div>
+            <div class="ctrl-item">⚡ Gold Ramp: Speed Boost</div>
+            <div class="ctrl-item">🛡️💎 Shield & Magnet</div>
+        </div>
+        <button class="btn" onclick="startGame()">▶ Start Ride</button>
+    </div>
+
+    <!-- Game Over Screen -->
+    <div id="gameover-screen" class="overlay-screen hidden">
+        <h1>🎄 Sleigh Crashed!</h1>
+        <p id="final-score-text" style="font-size: 1.55rem; font-weight: bold; color: #ffd166; margin-bottom: 4px;"></p>
+        <p id="new-record-badge" class="hidden" style="color: #4ade80; font-weight: bold; margin-bottom: 10px;">🎉 New World Record!</p>
+        
+        <button class="btn" onclick="startGame()">🔄 Play Again</button>
+        <button class="btn btn-reward" onclick="openSmartlink()">🎁 Claim Xmas Bonus Reward</button>
+        <button class="btn btn-share" onclick="shareScore()">📲 Challenge Friend on WhatsApp</button>
+
+        <!-- Adsterra 320x50 Banner Ad -->
+        <div class="ad-slot">
+            <script>
+              atOptions = {
+                'key' : '1ff4b6201c6ff91ffde6a69bc768d49c',
+                'format' : 'iframe',
+                'height' : 50,
+                'width' : 320,
+                'params' : {}
+              };
+            </script>
+            <script data-cfasync="false" src="https://czernik.org/22/1ff4b6201c6ff91ffde6a69bc768d49c"></script>
+        </div>
+    </div>
+
+    <div id="game-container"></div>
+
+    <script>
+        // --- SMARTLINK HANDLER ---
+        const SMARTLINK_URL = "https://budgetezy.org/4/2e61758e3fadf17845549972f5625263";
+        function openSmartlink() {
+            window.open(SMARTLINK_URL, "_blank", "noopener,noreferrer");
+        }
+
+        // --- WEB AUDIO SYNTHESIZER ---
+        let audioCtx = null;
+        let isMuted = false;
+        let bgmInterval = null;
+        let noteIndex = 0;
+
+        const jingleBells = [
+            { f: 329.63, d: 1 }, { f: 329.63, d: 1 }, { f: 329.63, d: 2 },
+            { f: 329.63, d: 1 }, { f: 329.63, d: 1 }, { f: 329.63, d: 2 },
+            { f: 329.63, d: 1 }, { f: 392.00, d: 1 }, { f: 261.63, d: 1.5 }, { f: 293.66, d: 0.5 }, { f: 329.63, d: 4 },
+            { f: 349.23, d: 1 }, { f: 349.23, d: 1 }, { f: 349.23, d: 1.5 }, { f: 349.23, d: 0.5 },
+            { f: 349.23, d: 1 }, { f: 329.63, d: 1 }, { f: 329.63, d: 1 }, { f: 329.63, d: 0.5 }, { f: 329.63, d: 0.5 },
+            { f: 329.63, d: 1 }, { f: 293.66, d: 1 }, { f: 293.66, d: 1 }, { f: 329.63, d: 1 }, { f: 293.66, d: 2 }, { f: 392.00, d: 2 }
+        ];
+
+        function initAudio() {
+            if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+            if (audioCtx.state === 'suspended') audioCtx.resume();
+        }
+
+        function playTone(freq, duration, type = 'sine', volume = 0.1) {
+            if (isMuted || !audioCtx) return;
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.type = type;
+            osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+            gain.gain.setValueAtTime(volume, audioCtx.currentTime);
+            gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + duration);
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+            osc.start();
+            osc.stop(audioCtx.currentTime + duration);
+        }
+
+        function startBGM() {
+            stopBGM();
+            noteIndex = 0;
+            function playNextNote() {
+                if (!isPlaying || isMuted) return;
+                const note = jingleBells[noteIndex % jingleBells.length];
+                playTone(note.f, note.d * 0.2, 'triangle', 0.055);
+                noteIndex++;
+                bgmInterval = setTimeout(playNextNote, note.d * 220);
+            }
+            playNextNote();
+        }
+
+        function stopBGM() { if (bgmInterval) clearTimeout(bgmInterval); }
+
+        function sfxJump() { playTone(320, 0.15, 'sine', 0.14); setTimeout(() => playTone(520, 0.18, 'sine', 0.12), 60); }
+        function sfxGift(combo) {
+            const pitch = 587.33 + Math.min(combo, 8) * 55;
+            playTone(pitch, 0.12, 'sine', 0.16);
+            setTimeout(() => playTone(pitch * 1.4, 0.2, 'sine', 0.15), 65);
+        }
+        function sfxRamp() {
+            playTone(440, 0.12, 'sawtooth', 0.14);
+            setTimeout(() => playTone(660, 0.15, 'sawtooth', 0.14), 70);
+            setTimeout(() => playTone(880, 0.25, 'sawtooth', 0.14), 140);
+        }
+        function sfxPowerup() {
+            playTone(440, 0.1, 'triangle', 0.18);
+            setTimeout(() => playTone(659.25, 0.12, 'triangle', 0.18), 90);
+            setTimeout(() => playTone(880, 0.24, 'triangle', 0.18), 180);
+        }
+        function sfxShieldBreak() { playTone(280, 0.15, 'sawtooth', 0.2); setTimeout(() => playTone(160, 0.25, 'sawtooth', 0.2), 100); }
+        function sfxCrash() { playTone(140, 0.3, 'sawtooth', 0.25); setTimeout(() => playTone(85, 0.45, 'sawtooth', 0.25), 120); }
+
+        function toggleSound() {
+            isMuted = !isMuted;
+            document.getElementById('sound-btn').innerText = isMuted ? '🔇' : '🔊';
+            if (!isMuted && isPlaying) { initAudio(); startBGM(); }
+            else stopBGM();
+        }
+
+        // --- SCENE & GAME VARIABLES ---
+        let scene, camera, renderer;
+        let santaGroup, reindeerGroup, reindeerLegs = [], shieldBubble, snowParticles;
+        let obstacles = [], gifts = [], powerups = [], ramps = [], sceneryProps = [], burstParticles = [];
+        let isPlaying = false;
+        let score = 0;
+        let bestScore = parseInt(localStorage.getItem('santa3d_pro_best') || '0', 10);
+        document.getElementById('best-score').innerText = bestScore;
+
+        const lanes = [-3.3, 0, 3.3];
+        let currentLane = 1;
+        let baseSpeed = 0.42;
+        let boostTimer = 0;
+        let spawnTimer = 0;
+        let propSpawnTimer = 0;
+
+        // Jump Physics
+        let santaY = 0;
+        let velY = 0;
+        const gravity = -34;
+        const jumpForce = 14.5;
+        let isGrounded = true;
+
+        // Power-ups & Combo
+        let shieldTimer = 0;
+        let magnetTimer = 0;
+        let comboCount = 0;
+        let comboResetTimer = 0;
+        let shakeIntensity = 0;
+        let lastTime = performance.now();
+
+        // --- INITIALIZE 3D WORLD ---
+        function init() {
+            scene = new THREE.Scene();
+            scene.background = new THREE.Color(0x071324);
+            scene.fog = new THREE.FogExp2(0x071324, 0.019);
+
+            camera = new THREE.PerspectiveCamera(60, window.innerWidth / window.innerHeight, 0.1, 120);
+            camera.position.set(0, 5.4, 9.2);
+            camera.lookAt(0, 1.2, -5);
+
+            renderer = new THREE.WebGLRenderer({ antialias: true });
+            renderer.setSize(window.innerWidth, window.innerHeight);
+            renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+            document.getElementById('game-container').appendChild(renderer.domElement);
+
+            // Festive Lighting
+            const ambientLight = new THREE.AmbientLight(0xdbeafe, 0.65);
+            scene.add(ambientLight);
+
+            const moonLight = new THREE.DirectionalLight(0xfffbeb, 0.95);
+            moonLight.position.set(12, 24, 14);
+            scene.add(moonLight);
+
+            // Moon in the Sky
+            const moon = new THREE.Mesh(
+                new THREE.SphereGeometry(4, 24, 24),
+                new THREE.MeshBasicMaterial({ color: 0xfef9c3 })
+            );
+            moon.position.set(-16, 22, -75);
+            scene.add(moon);
+
+            // Snowy Ground & Track
+            const wideSnow = new THREE.Mesh(
+                new THREE.PlaneGeometry(90, 180),
+                new THREE.MeshStandardMaterial({ color: 0xcbd5e1, roughness: 0.9 })
+            );
+            wideSnow.rotation.x = -Math.PI / 2;
+            wideSnow.position.set(0, -0.05, -60);
+            scene.add(wideSnow);
+
+            const track = new THREE.Mesh(
+                new THREE.PlaneGeometry(11.5, 180),
+                new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.7 })
+            );
+            track.rotation.x = -Math.PI / 2;
+            track.position.set(0, 0, -60);
+            scene.add(track);
+
+            // Lane Divider Ice Lines
+            [-1.65, 1.65].forEach(lx => {
+                const line = new THREE.Mesh(
+                    new THREE.PlaneGeometry(0.12, 180),
+                    new THREE.MeshBasicMaterial({ color: 0xbae6fd })
+                );
+                line.rotation.x = -Math.PI / 2;
+                line.position.set(lx, 0.01, -60);
+                scene.add(line);
+            });
+
+            // Red Candy Rails
+            const railGeo = new THREE.BoxGeometry(0.35, 0.45, 180);
+            const railMat = new THREE.MeshStandardMaterial({ color: 0xe63946 });
+            const lRail = new THREE.Mesh(railGeo, railMat);
+            lRail.position.set(-5.8, 0.22, -60);
+            const rRail = new THREE.Mesh(railGeo, railMat);
+            rRail.position.set(5.8, 0.22, -60);
+            scene.add(lRail, rRail);
+
+            createDetailedSantaAndRudolph();
+            createSnowfall();
+            populateInitialScenery();
+            setupControls();
+
+            window.addEventListener('resize', onWindowResize);
+            requestAnimationFrame(animate);
+        }
+
+        // --- DETAILED SANTA + RUDOLPH REINDEER ---
+        function createDetailedSantaAndRudolph() {
+            santaGroup = new THREE.Group();
+
+            const redMat = new THREE.MeshStandardMaterial({ color: 0xd90429, roughness: 0.4 });
+            const goldMat = new THREE.MeshStandardMaterial({ color: 0xffb703, metalness: 0.65, roughness: 0.25 });
+            const whiteMat = new THREE.MeshStandardMaterial({ color: 0xffffff });
+            const skinMat = new THREE.MeshStandardMaterial({ color: 0xffcdb2 });
+
+            const sleighBase = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.55, 2.2), redMat);
+            sleighBase.position.set(0, 0.55, 0.6);
+            const sleighBack = new THREE.Mesh(new THREE.BoxGeometry(1.55, 0.85, 0.45), redMat);
+            sleighBack.position.set(0, 0.95, 1.55);
+            const goldTrim = new THREE.Mesh(new THREE.BoxGeometry(1.6, 0.14, 2.3), goldMat);
+            goldTrim.position.set(0, 0.85, 0.6);
+
+            [-0.65, 0.65].forEach(rx => {
+                const runner = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.16, 2.7), goldMat);
+                runner.position.set(rx, 0.12, 0.5);
+                santaGroup.add(runner);
+            });
+
+            const sack = new THREE.Mesh(
+                new THREE.SphereGeometry(0.58, 12, 12),
+                new THREE.MeshStandardMaterial({ color: 0x92400e })
+            );
+            sack.position.set(0, 1.15, 1.15);
+
+            const torso = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.52, 0.85, 14), redMat);
+            torso.position.set(0, 1.1, 0.45);
+            const belt = new THREE.Mesh(
+                new THREE.CylinderGeometry(0.49, 0.51, 0.16, 14),
+                new THREE.MeshStandardMaterial({ color: 0x1e293b })
+            );
+            belt.position.set(0, 0.95, 0.45);
+
+            const head = new THREE.Mesh(new THREE.SphereGeometry(0.34, 14, 14), skinMat);
+            head.position.set(0, 1.72, 0.45);
+
+            const beard = new THREE.Mesh(new THREE.ConeGeometry(0.34, 0.55, 12), whiteMat);
+            beard.rotation.x = Math.PI;
+            beard.position.set(0, 1.48, 0.25);
+
+            const hatTrim = new THREE.Mesh(new THREE.TorusGeometry(0.33, 0.09, 8, 16), whiteMat);
+            hatTrim.rotation.x = Math.PI / 2;
+            hatTrim.position.set(0, 1.92, 0.45);
+
+            const hatCone = new THREE.Mesh(new THREE.ConeGeometry(0.33, 0.68, 14), redMat);
+            hatCone.position.set(0, 2.24, 0.52);
+            hatCone.rotation.x = -0.25;
+
+            const pomPom = new THREE.Mesh(new THREE.SphereGeometry(0.11, 10, 10), whiteMat);
+            pomPom.position.set(0, 2.55, 0.62);
+
+            santaGroup.add(sleighBase, sleighBack, goldTrim, sack, torso, belt, head, beard, hatTrim, hatCone, pomPom);
+
+            // --- RUDOLPH THE RED-NOSED REINDEER ---
+            reindeerGroup = new THREE.Group();
+            const brownMat = new THREE.MeshStandardMaterial({ color: 0x8d5524, roughness: 0.6 });
+            const antlerMat = new THREE.MeshStandardMaterial({ color: 0xd4a373 });
+
+            const rBody = new THREE.Mesh(new THREE.BoxGeometry(0.68, 0.65, 1.25), brownMat);
+            rBody.position.set(0, 0.78, -1.6);
+
+            const rNeck = new THREE.Mesh(new THREE.BoxGeometry(0.4, 0.65, 0.42), brownMat);
+            rNeck.position.set(0, 1.18, -2.05);
+            rNeck.rotation.x = 0.3;
+
+            const rHead = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.44, 0.62), brownMat);
+            rHead.position.set(0, 1.48, -2.25);
+
+            const redNose = new THREE.Mesh(
+                new THREE.SphereGeometry(0.13, 12, 12),
+                new THREE.MeshBasicMaterial({ color: 0xff0000 })
+            );
+            redNose.position.set(0, 1.46, -2.58);
+
+            [-0.16, 0.16].forEach(ax => {
+                const antler = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.04, 0.55), antlerMat);
+                antler.position.set(ax, 1.85, -2.18);
+                antler.rotation.z = ax > 0 ? -0.35 : 0.35;
+                reindeerGroup.add(antler);
+            });
+
+            reindeerLegs = [];
+            const legPositions = [
+                [-0.22, 0.35, -1.15], [0.22, 0.35, -1.15],
+                [-0.22, 0.35, -2.05], [0.22, 0.35, -2.05]
+            ];
+            legPositions.forEach(pos => {
+                const leg = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.6, 0.16), brownMat);
+                leg.position.set(...pos);
+                reindeerGroup.add(leg);
+                reindeerLegs.push(leg);
+            });
+
+            [-0.35, 0.35].forEach(rx => {
+                const rein = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, 1.8), goldMat);
+                rein.rotation.x = Math.PI / 2;
+                rein.position.set(rx, 0.95, -0.75);
+                reindeerGroup.add(rein);
+            });
+
+            reindeerGroup.add(rBody, rNeck, rHead, redNose);
+            santaGroup.add(reindeerGroup);
+
+            // Shield Bubble
+            shieldBubble = new THREE.Mesh(
+                new THREE.SphereGeometry(2.3, 24, 24),
+                new THREE.MeshStandardMaterial({ color: 0x00b4d8, transparent: true, opacity: 0.3, roughness: 0.1 })
+            );
+            shieldBubble.position.set(0, 1.2, -0.4);
+            shieldBubble.visible = false;
+            santaGroup.add(shieldBubble);
+
+            santaGroup.position.set(lanes[currentLane], 0, 2.2);
+            scene.add(santaGroup);
+        }
+
+        // --- SIDE ENVIRONMENT ---
+        function createSceneryProp(zPos) {
+            const side = Math.random() < 0.5 ? -1 : 1;
+            const xPos = side * (8.5 + Math.random() * 5);
+            const prop = new THREE.Group();
+
+            if (Math.random() < 0.45) {
+                const cabin = new THREE.Mesh(
+                    new THREE.BoxGeometry(2.8, 2.0, 2.6),
+                    new THREE.MeshStandardMaterial({ color: 0x78350f })
+                );
+                cabin.position.y = 1.0;
+
+                const roof = new THREE.Mesh(
+                    new THREE.ConeGeometry(2.3, 1.4, 4),
+                    new THREE.MeshStandardMaterial({ color: 0xf8fafc })
+                );
+                roof.rotation.y = Math.PI / 4;
+                roof.position.y = 2.65;
+
+                const windowGlow = new THREE.Mesh(
+                    new THREE.PlaneGeometry(0.8, 0.8),
+                    new THREE.MeshBasicMaterial({ color: 0xfef08a })
+                );
+                windowGlow.position.set(side < 0 ? 1.41 : -1.41, 1.1, 0);
+                windowGlow.rotation.y = side < 0 ? Math.PI / 2 : -Math.PI / 2;
+
+                prop.add(cabin, roof, windowGlow);
+            } else {
+                const pole = new THREE.Mesh(
+                    new THREE.CylinderGeometry(0.08, 0.12, 3.6),
+                    new THREE.MeshStandardMaterial({ color: 0x1e293b })
+                );
+                pole.position.y = 1.8;
+
+                const lantern = new THREE.Mesh(
+                    new THREE.SphereGeometry(0.32, 10, 10),
+                    new THREE.MeshBasicMaterial({ color: Math.random() < 0.5 ? 0xfde047 : 0xff4d4d })
+                );
+                lantern.position.y = 3.7;
+                prop.add(pole, lantern);
+            }
+
+            prop.position.set(xPos, 0, zPos);
+            scene.add(prop);
+            sceneryProps.push(prop);
+        }
+
+        function populateInitialScenery() {
+            for (let z = -85; z <= 10; z += 12) {
+                createSceneryProp(z);
+            }
+        }
+
+        // --- SNOWFALL ---
+        function createSnowfall() {
+            const snowGeo = new THREE.BufferGeometry();
+            const count = 750;
+            const pos = new Float32Array(count * 3);
+            for (let i = 0; i < count * 3; i += 3) {
+                pos[i] = (Math.random() - 0.5) * 40;
+                pos[i + 1] = Math.random() * 22;
+                pos[i + 2] = (Math.random() - 0.5) * 80 - 25;
+            }
+            snowGeo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+            snowParticles = new THREE.Points(snowGeo, new THREE.PointsMaterial({ color: 0xffffff, size: 0.22 }));
+            scene.add(snowParticles);
+        }
+
+        // --- PARTICLE BURST EFFECT ---
+        function spawnBurst(x, y, z, colorHex) {
+            for (let i = 0; i < 14; i++) {
+                const p = new THREE.Mesh(
+                    new THREE.BoxGeometry(0.22, 0.22, 0.22),
+                    new THREE.MeshBasicMaterial({ color: colorHex })
+                );
+                p.position.set(x, y, z);
+                p.userData = {
+                    vx: (Math.random() - 0.5) * 0.35,
+                    vy: Math.random() * 0.3 + 0.1,
+                    vz: (Math.random() - 0.5) * 0.35,
+                    life: 1.0
+                };
+                scene.add(p);
+                burstParticles.push(p);
+            }
+        }
+
+        function showBanner(text) {
+            const el = document.getElementById('event-banner');
+            el.innerText = text;
+            el.style.opacity = '1';
+            el.style.transform = 'translate(-50%, -65%) scale(1.1)';
+            setTimeout(() => {
+                el.style.opacity = '0';
+                el.style.transform = 'translate(-50%, -50%) scale(0.95)';
+            }, 750);
+        }
+
+        // --- SPAWN TRACK OBJECTS ---
+        function spawnObject() {
+            const laneIndex = Math.floor(Math.random() * 3);
+            const xPos = lanes[laneIndex];
+            const zPos = -80;
+            const roll = Math.random();
+
+            if (roll < 0.52) {
+                const obsGroup = new THREE.Group();
+                const isSnowman = Math.random() < 0.58;
+
+                if (isSnowman) {
+                    const snowMat = new THREE.MeshStandardMaterial({ color: 0xffffff });
+                    const b1 = new THREE.Mesh(new THREE.SphereGeometry(0.68, 12, 12), snowMat);
+                    b1.position.y = 0.68;
+                    const b2 = new THREE.Mesh(new THREE.SphereGeometry(0.45, 12, 12), snowMat);
+                    b2.position.y = 1.55;
+                    const scarf = new THREE.Mesh(
+                        new THREE.TorusGeometry(0.44, 0.08, 6, 14),
+                        new THREE.MeshStandardMaterial({ color: 0xe63946 })
+                    );
+                    scarf.rotation.x = Math.PI / 2;
+                    scarf.position.y = 1.22;
+                    const nose = new THREE.Mesh(
+                        new THREE.ConeGeometry(0.09, 0.38, 8),
+                        new THREE.MeshStandardMaterial({ color: 0xf77f00 })
+                    );
+                    nose.rotation.x = Math.PI / 2;
+                    nose.position.set(0, 1.55, 0.55);
+                    obsGroup.add(b1, b2, scarf, nose);
+                    obsGroup.userData = { jumpable: true, height: 1.8 };
+                } else {
+                    const trunk = new THREE.Mesh(
+                        new THREE.CylinderGeometry(0.26, 0.28, 0.9),
+                        new THREE.MeshStandardMaterial({ color: 0x5c4033 })
+                    );
+                    trunk.position.y = 0.45;
+                    const l1 = new THREE.Mesh(
+                        new THREE.ConeGeometry(1.15, 2.4, 8),
+                        new THREE.MeshStandardMaterial({ color: 0x1b4332 })
+                    );
+                    l1.position.y = 1.8;
+                    const l2 = new THREE.Mesh(
+                        new THREE.ConeGeometry(0.85, 2.0, 8),
+                        new THREE.MeshStandardMaterial({ color: 0x2d6a4f })
+                    );
+                    l2.position.y = 2.9;
+                    const star = new THREE.Mesh(
+                        new THREE.OctahedronGeometry(0.28, 0),
+                        new THREE.MeshBasicMaterial({ color: 0xfde047 })
+                    );
+                    star.position.y = 4.0;
+                    obsGroup.add(trunk, l1, l2, star);
+                    obsGroup.userData = { jumpable: false, height: 3.8 };
+                }
+                obsGroup.position.set(xPos, 0, zPos);
+                scene.add(obsGroup);
+                obstacles.push(obsGroup);
+            } else if (roll < 0.80) {
+                const giftGroup = new THREE.Group();
+                const isHigh = Math.random() < 0.35;
+                const colors = [0xffb703, 0x3b82f6, 0xec4899, 0x10b981];
+                const boxColor = colors[Math.floor(Math.random() * colors.length)];
+
+                const box = new THREE.Mesh(
+                    new THREE.BoxGeometry(1.1, 1.1, 1.1),
+                    new THREE.MeshStandardMaterial({ color: boxColor })
+                );
+                const ribbon = new THREE.Mesh(
+                    new THREE.BoxGeometry(1.16, 1.16, 0.25),
+                    new THREE.MeshStandardMaterial({ color: 0xffffff })
+                );
+                giftGroup.add(box, ribbon);
+                giftGroup.position.set(xPos, isHigh ? 2.6 : 0.8, zPos);
+                scene.add(giftGroup);
+                gifts.push(giftGroup);
+            } else if (roll < 0.91) {
+                const ramp = new THREE.Mesh(
+                    new THREE.BoxGeometry(2.2, 0.22, 3.2),
+                    new THREE.MeshBasicMaterial({ color: 0xfacc15 })
+                );
+                ramp.rotation.x = -0.18;
+                ramp.position.set(xPos, 0.25, zPos);
+                scene.add(ramp);
+                ramps.push(ramp);
+            } else {
+                const isShield = Math.random() < 0.5;
+                const puGroup = new THREE.Group();
+                const core = new THREE.Mesh(
+                    new THREE.OctahedronGeometry(0.75, 0),
+                    new THREE.MeshStandardMaterial({
+                        color: isShield ? 0x00b4d8 : 0xd946ef,
+                        emissive: isShield ? 0x0077b6 : 0x86198f
+                    })
+                );
+                const ring = new THREE.Mesh(
+                    new THREE.TorusGeometry(0.95, 0.08, 8, 24),
+                    new THREE.MeshBasicMaterial({ color: 0xffffff })
+                );
+                puGroup.add(core, ring);
+                puGroup.position.set(xPos, 1.0, zPos);
+                puGroup.userData = { type: isShield ? 'shield' : 'magnet' };
+                scene.add(puGroup);
+                powerups.push(puGroup);
+            }
+        }
+
+        // --- CONTROLS ---
+        function setupControls() {
+            window.addEventListener('keydown', (e) => {
+                if (!isPlaying) return;
+                if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') moveLeft();
+                if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') moveRight();
+                if (e.key === 'ArrowUp' || e.key === 'w' || e.key === 'W' || e.key === ' ') jump();
+            });
+
+            let startX = 0, startY = 0;
+            window.addEventListener('touchstart', (e) => {
+                startX = e.changedTouches[0].screenX;
+                startY = e.changedTouches[0].screenY;
+            });
+
+            window.addEventListener('touchend', (e) => {
+                if (!isPlaying) return;
+                const dx = e.changedTouches[0].screenX - startX;
+                const dy = e.changedTouches[0].screenY - startY;
+
+                if (Math.abs(dx) > Math.abs(dy) && Math.abs(dx) > 28) {
+                    if (dx < 0) moveLeft();
+                    else moveRight();
+                } else if (dy < -28) {
+                    jump();
+                } else {
+                    if (e.changedTouches[0].screenX < window.innerWidth / 2) moveLeft();
+                    else moveRight();
+                }
+            });
+        }
+
+        function moveLeft() { if (currentLane > 0) currentLane--; }
+        function moveRight() { if (currentLane < 2) currentLane++; }
+        function jump() {
+            if (isGrounded) {
+                velY = jumpForce;
+                isGrounded = false;
+                sfxJump();
+            }
+        }
+
+        // --- GAME LOOP & STATE ---
+        function startGame() {
+            initAudio();
+            [obstacles, gifts, powerups, ramps, burstParticles].forEach(arr => {
+                arr.forEach(item => scene.remove(item));
+                arr.length = 0;
+            });
+
+            score = 0;
+            baseSpeed = 0.42;
+            boostTimer = 0;
+            currentLane = 1;
+            santaY = 0;
+            velY = 0;
+            isGrounded = true;
+            shieldTimer = 0;
+            magnetTimer = 0;
+            comboCount = 0;
+            comboResetTimer = 0;
+            shakeIntensity = 0;
+
+            shieldBubble.visible = false;
+            santaGroup.position.set(lanes[currentLane], 0, 2.2);
+
+            document.getElementById('score').innerText = score;
+            document.getElementById('combo-badge').classList.add('hidden');
+            document.getElementById('shield-pill').classList.add('hidden');
+            document.getElementById('magnet-pill').classList.add('hidden');
+            document.getElementById('new-record-badge').classList.add('hidden');
+            document.getElementById('start-screen').classList.add('hidden');
+            document.getElementById('gameover-screen').classList.add('hidden');
+
+            isPlaying = true;
+            lastTime = performance.now();
+            startBGM();
+        }
+
+        function gameOver() {
+            isPlaying = false;
+            stopBGM();
+            sfxCrash();
+            shakeIntensity = 0.6;
+            spawnBurst(santaGroup.position.x, santaY + 1, santaGroup.position.z, 0xff4d4d);
+
+            if (score > bestScore) {
+                bestScore = score;
+                localStorage.setItem('santa3d_pro_best', bestScore);
+                document.getElementById('best-score').innerText = bestScore;
+                document.getElementById('new-record-badge').classList.remove('hidden');
+            }
+            document.getElementById('final-score-text').innerText = `${score} Points 🎁`;
+            document.getElementById('gameover-screen').classList.remove('hidden');
+        }
+
+        function shareScore() {
+            const text = `🎅 Maine Santa & Rudolph 3D mein ${score} points banaye! Kya tum mera score tod sakte ho? 🎄🦌✨`;
+            const url = window.location.href;
+            window.open(`https://api.whatsapp.com/send?text=${encodeURIComponent(text + ' ' + url)}`, '_blank');
+        }
+
+        function animate(now) {
+            requestAnimationFrame(animate);
+            const dt = Math.min((now - lastTime) / 1000, 0.1);
+            lastTime = now;
+
+            // Snowfall
+            const positions = snowParticles.geometry.attributes.position.array;
+            for (let i = 1; i < positions.length; i += 3) {
+                positions[i] -= 0.14;
+                if (positions[i] < 0) positions[i] = 22;
+            }
+            snowParticles.geometry.attributes.position.needsUpdate = true;
+
+            // Burst Particles
+            for (let i = burstParticles.length - 1; i >= 0; i--) {
+                const p = burstParticles[i];
+                p.position.x += p.userData.vx;
+                p.position.y += p.userData.vy;
+                p.position.z += p.userData.vz;
+                p.userData.vy -= 0.015;
+                p.userData.life -= dt * 2.2;
+                p.scale.setScalar(Math.max(p.userData.life, 0.01));
+                if (p.userData.life <= 0) {
+                    scene.remove(p);
+                    burstParticles.splice(i, 1);
+                }
+            }
+
+            // Screen Shake
+            if (shakeIntensity > 0) {
+                camera.position.x = (Math.random() - 0.5) * shakeIntensity;
+                camera.position.y = 5.4 + (Math.random() - 0.5) * shakeIntensity;
+                shakeIntensity -= dt * 1.8;
+            } else {
+                camera.position.x += (0 - camera.position.x) * 0.15;
+                camera.position.y += (5.4 - camera.position.y) * 0.15;
+            }
+
+            if (isPlaying) {
+                if (boostTimer > 0) boostTimer -= dt;
+                const currentSpeed = baseSpeed + (boostTimer > 0 ? 0.32 : 0);
+                baseSpeed += 0.00012;
+
+                if (comboResetTimer > 0) {
+                    comboResetTimer -= dt;
+                    if (comboResetTimer <= 0) {
+                        comboCount = 0;
+                        document.getElementById('combo-badge').classList.add('hidden');
+                    }
+                }
+
+                if (shieldTimer > 0) {
+                    shieldTimer -= dt;
+                    shieldBubble.visible = true;
+                    shieldBubble.rotation.y += 0.04;
+                    document.getElementById('shield-pill').classList.remove('hidden');
+                    document.getElementById('shield-time').innerText = Math.ceil(shieldTimer);
+                    if (shieldTimer <= 0) {
+                        shieldBubble.visible = false;
+                        document.getElementById('shield-pill').classList.add('hidden');
+                    }
+                }
+                if (magnetTimer > 0) {
+                    magnetTimer -= dt;
+                    document.getElementById('magnet-pill').classList.remove('hidden');
+                    document.getElementById('magnet-time').innerText = Math.ceil(magnetTimer);
+                    if (magnetTimer <= 0) document.getElementById('magnet-pill').classList.add('hidden');
+                }
+
+                if (!isGrounded) {
+                    santaY += velY * dt;
+                    velY += gravity * dt;
+                    if (santaY <= 0) {
+                        santaY = 0;
+                        velY = 0;
+                        isGrounded = true;
+                    }
+                }
+
+                const targetX = lanes[currentLane];
+                santaGroup.position.x += (targetX - santaGroup.position.x) * 0.2;
+                santaGroup.position.y = santaY;
+                santaGroup.rotation.z = (santaGroup.position.x - targetX) * 0.16;
+                santaGroup.rotation.x = isGrounded ? 0 : velY * 0.015;
+
+                const gallop = Math.sin(now * 0.018);
+                reindeerGroup.position.y = Math.abs(gallop) * 0.14;
+                reindeerLegs[0].rotation.x = gallop * 0.6;
+                reindeerLegs[1].rotation.x = -gallop * 0.6;
+                reindeerLegs[2].rotation.x = -gallop * 0.6;
+                reindeerLegs[3].rotation.x = gallop * 0.6;
+
+                propSpawnTimer += currentSpeed;
+                if (propSpawnTimer > 11) {
+                    createSceneryProp(-90);
+                    propSpawnTimer = 0;
+                }
+                for (let i = sceneryProps.length - 1; i >= 0; i--) {
+                    sceneryProps[i].position.z += currentSpeed;
+                    if (sceneryProps[i].position.z > 16) {
+                        scene.remove(sceneryProps[i]);
+                        sceneryProps.splice(i, 1);
+                    }
+                }
+
+                spawnTimer += currentSpeed;
+                if (spawnTimer > 14) {
+                    spawnObject();
+                    spawnTimer = 0;
+                }
+
+                for (let i = ramps.length - 1; i >= 0; i--) {
+                    const r = ramps[i];
+                    r.position.z += currentSpeed;
+                    if (Math.abs(r.position.z - santaGroup.position.z) < 1.8 &&
+                        Math.abs(r.position.x - santaGroup.position.x) < 1.2 && santaY < 0.8) {
+                        boostTimer = 2.2;
+                        velY = 11.5;
+                        isGrounded = false;
+                        score += 25;
+                        document.getElementById('score').innerText = score;
+                        sfxRamp();
+                        showBanner('⚡ TURBO JUMP +25!');
+                        spawnBurst(r.position.x, 0.5, r.position.z, 0xfacc15);
+                        scene.remove(r);
+                        ramps.splice(i, 1);
+                        continue;
+                    }
+                    if (r.position.z > 14) { scene.remove(r); ramps.splice(i, 1); }
+                }
+
+                for (let i = obstacles.length - 1; i >= 0; i--) {
+                    const obs = obstacles[i];
+                    obs.position.z += currentSpeed;
+
+                    const zHit = obs.position.z > (santaGroup.position.z - 2.3) && obs.position.z < (santaGroup.position.z + 1.1);
+                    const xHit = Math.abs(obs.position.x - santaGroup.position.x) < 1.05;
+                    const yCleared = obs.userData.jumpable && santaY > 1.35;
+
+                    if (zHit && xHit && !yCleared) {
+                        if (shieldTimer > 0) {
+                            sfxShieldBreak();
+                            shakeIntensity = 0.35;
+                            spawnBurst(obs.position.x, 1.2, obs.position.z, 0x00b4d8);
+                            scene.remove(obs);
+                            obstacles.splice(i, 1);
+                            score += 15;
+                            document.getElementById('score').innerText = score;
+                            showBanner('🛡️ SMASHED +15!');
+                            continue;
+                        } else {
+                            gameOver();
+                            return;
+                        }
+                    }
+
+                    if (obs.position.z > 14) {
+                        scene.remove(obs);
+                        obstacles.splice(i, 1);
+                        score += 2;
+                        document.getElementById('score').innerText = score;
+                    }
+                }
+
+                for (let i = gifts.length - 1; i >= 0; i--) {
+                    const gift = gifts[i];
+                    gift.position.z += currentSpeed;
+                    gift.rotation.y += 0.06;
+
+                    if (magnetTimer > 0 && gift.position.z > -32 && gift.position.z < 5) {
+                        gift.position.x += (santaGroup.position.x - gift.position.x) * 0.18;
+                        gift.position.y += ((santaY + 1) - gift.position.y) * 0.15;
+                        gift.position.z += (santaGroup.position.z - gift.position.z) * 0.12;
+                    }
+
+                    const zDist = Math.abs(gift.position.z - (santaGroup.position.z - 0.6));
+                    const xDist = Math.abs(gift.position.x - santaGroup.position.x);
+                    const yDist = Math.abs(gift.position.y - (santaY + 1.0));
+
+                    if (zDist < 1.9 && xDist < 1.25 && yDist < 1.5) {
+                        comboCount++;
+                        comboResetTimer = 3.2;
+                        const mult = Math.min(Math.floor(comboCount / 2) + 1, 5);
+                        const pts = 10 * mult;
+                        score += pts;
+
+                        document.getElementById('score').innerText = score;
+                        if (mult > 1) {
+                            document.getElementById('combo-badge').classList.remove('hidden');
+                            document.getElementById('combo-val').innerText = `x${mult}`;
+                        }
+
+                        sfxGift(comboCount);
+                        spawnBurst(gift.position.x, gift.position.y, gift.position.z, 0xfde047);
+                        scene.remove(gift);
+                        gifts.splice(i, 1);
+                        continue;
+                    }
+
+                    if (gift.position.z > 14) { scene.remove(gift); gifts.splice(i, 1); }
+                }
+
+                for (let i = powerups.length - 1; i >= 0; i--) {
+                    const pu = powerups[i];
+                    pu.position.z += currentSpeed;
+                    pu.rotation.y += 0.07;
+
+                    if (Math.abs(pu.position.z - (santaGroup.position.z - 0.6)) < 1.9 &&
+                        Math.abs(pu.position.x - santaGroup.position.x) < 1.25) {
+                        sfxPowerup();
+                        if (pu.userData.type === 'shield') {
+                            shieldTimer = 9;
+                            showBanner('🛡️ SHIELD ACTIVE!');
+                            spawnBurst(pu.position.x, 1.2, pu.position.z, 0x00b4d8);
+                        } else {
+                            magnetTimer = 11;
+                            showBanner('🧲 MAGNET ACTIVE!');
+                            spawnBurst(pu.position.x, 1.2, pu.position.z, 0xd946ef);
+                        }
+                        scene.remove(pu);
+                        powerups.splice(i, 1);
+                        continue;
+                    }
+
+                    if (pu.position.z > 14) { scene.remove(pu); powerups.splice(i, 1); }
+                }
+            }
+
+            renderer.render(scene, camera);
+        }
+
+        function onWindowResize() {
+            camera.aspect = window.innerWidth / window.innerHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(window.innerWidth, window.innerHeight);
+        }
+
+        init();
+    </script>
+</body>
+</html>
